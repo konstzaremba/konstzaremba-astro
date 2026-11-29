@@ -1,0 +1,26 @@
+# CSP: only frame-ancestors here (it works only as a header); the rest is the <meta> tag
+# from security.csp in astro.config.mjs. Both policies apply together, so a default-src
+# here would block the inline styles the meta tag allows by hash.
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: frame-ancestors 'none'
+
+# hashed by the build (fonts, images, CSS)
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/og-image.png
+  Cache-Control: public, max-age=604800
+
+/favicon.*
+  Cache-Control: public, max-age=604800
+
+/apple-touch-icon.png
+  Cache-Control: public, max-age=604800
+
+# keep *.pages.dev preview URLs out of search results
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex

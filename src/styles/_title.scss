@@ -1,0 +1,20 @@
+@use "breakpoints" as bp;
+
+.title {
+  color: var(--text-secondary);
+
+  // from the tablet up the title matches the size of the lantern next to it
+  @include bp.lantern {
+    font-size: 6rem;
+    line-height: 1;
+  }
+
+  @include bp.laptop-up {
+    font-size: 7.2rem;
+  }
+
+  @include bp.desktop-up {
+    font-size: 8.4rem;
+  }
+}
+  

@@ -1,0 +1,94 @@
+@use "breakpoints" as bp;
+
+.content {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  // padding-top: 6rem;
+
+  @include bp.tablet-wide-up {
+    gap: 3rem;
+    padding: 0;
+  }
+
+  @include bp.laptop-up {
+    gap: 4rem;
+  }
+
+  @include bp.tablet-wide-up {
+    // width of the lantern: limited by the window height, by 100rem of height, and by 38% of the
+    // width, so on narrow-but-tall screens (iPad portrait) it does not squeeze the text
+    --lantern-w: min(calc(max(calc(100dvh - 8rem), 40rem) * 9 / 16), 56.25rem, 38vw);
+    --lantern-h: calc(var(--lantern-w) * 16 / 9);
+
+    column-gap: clamp(6rem, 8vw, 16rem);
+    display: grid;
+    grid-template-columns: minmax(0, 50rem) var(--lantern-w);
+    justify-content: center;
+    // side padding reserves a margin when text and lantern fill the width (a larger default font at 1024px);
+    // at the usual 16px the text column hits its 50rem cap first, so this changes nothing there
+    padding: 0 2.4rem;
+  }
+
+  @include bp.laptop-up {
+    grid-template-columns: minmax(0, 60rem) var(--lantern-w);
+  }
+
+  // phones and tablets: no lantern column, the hero shows the small lamp instead
+  @include bp.tablet-down {
+    &__image-wrapper {
+      display: none;
+    }
+  }
+
+  &__info {
+    font-family: var(--font-vt323);
+    max-width: 60rem;
+    padding: 0 1.6rem;
+    text-align: center;
+
+    @include bp.tablet-up {
+      max-width: 80rem;
+      padding: 0 4rem;
+    }
+
+    @include bp.tablet-wide-up {
+      max-width: none;
+      padding: 0;
+      text-align: left;
+      grid-column: 1;
+      grid-row: 1;
+    }
+  }
+}
+
+// No lantern (Layout art={false}): one column across the page, starting from the top
+.content--wide {
+  display: block;
+  padding: 6rem 1.6rem 8rem;
+
+  @include bp.tablet-up {
+    padding: 8rem 4rem 10rem;
+  }
+
+  .content__info {
+    margin: 0 auto;
+    max-width: 128rem;
+    padding: 0;
+  }
+}
+
+@keyframes content-block-enter {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes content-block-leave {
+  to {
+    opacity: 0;
+  }
+}

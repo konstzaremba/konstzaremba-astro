@@ -1,0 +1,154 @@
+---
+import Link from '@/components/Link.astro';
+import { email, profiles } from '@/data/links';
+
+interface Props {
+  hideContacts: boolean;
+}
+
+const { hideContacts = false } = Astro.props;
+
+const year = new Date().getFullYear();
+---
+
+<footer class:list={[`footer`, `${!hideContacts ? 'footer--with-contacts' : ''}`]}>
+  <div class="footer__inner center">
+    <span class="footer__copyright">© {year} Konstantin Zaremba</span>
+    { !hideContacts && 
+      <div class="reach">
+        <p class="reach__label">Reach me</p>
+        <ul class="reach__links" role="list" aria-labelledby="reach-label">
+          <li><Link {...profiles.linkedin} icon="linkedin" /></li>
+          <li><Link {...profiles.github} icon="github" /></li>
+          <li><Link {...profiles.upwork} icon="upwork" /></li>
+          <li><Link href={`mailto:${email}`} label={email} ariaLabel={`Email ${email}`} icon="email" obfuscate /></li>
+        </ul>
+      <div class="info-divider"></div>
+      </div>
+    } 
+  </div>
+</footer>
+
+<style lang="scss">
+  .footer {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    // the quiet text colour instead of half opacity: 4.96:1 at worst (half opacity was 2.42:1)
+    color: var(--text-secondary);
+    padding: 0.6rem 0;
+
+    &__inner {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+
+      @include bp.mobile {
+        flex-direction: column-reverse;
+        align-items: center;
+        text-align: center;
+        gap: 1rem;
+      }
+    }
+
+    &__copyright {
+      @include bp.tablet {
+        align-self: flex-end;
+      }
+    }
+
+    .reach {
+      --px: 3px;
+      
+      @include bp.tablet-up {
+        text-align: left;
+      }
+
+      @include bp.tablet-wide-up {
+        --px: 4px;
+
+        align-items: center;
+        display: flex;
+        flex-wrap: wrap;
+        // gap: 3.2rem;
+
+         @include bp.tablet-up {
+          gap: 1.4rem;
+        }
+
+        @include bp.laptop-up {
+          gap: 2.4rem;
+        }
+
+        @include bp.desktop {
+          gap: 3.2rem;
+        }
+      }
+
+      &__label {
+        color: var(--text-secondary);
+        font: 400 1.8rem / 1 var(--font-vt323);
+        letter-spacing: 0.14em;
+        margin-bottom: 1.2rem;
+        text-transform: uppercase;
+        
+        @include bp.tablet-up {
+          display: none;
+        }
+      }
+
+      &__links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2.4rem;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+
+        @include bp.tablet-up {
+          gap: 1.4rem;
+        }
+
+        @include bp.laptop-up {
+          gap: 2.4rem;
+        }
+
+        @include bp.desktop {
+          gap: 3.2rem;
+        }
+
+        // a step below the Contact section's links: this row closes the page, it does not lead it
+        :global(.link) {
+          font-size: 2rem;
+          min-height: 32px;
+
+          @include bp.laptop-up {
+            font-size: 2.4rem;
+          }
+
+          @media (pointer: coarse) {
+            min-height: 44px;
+          }
+        }
+
+        li {
+          min-width: 0;
+          overflow-wrap: anywhere;
+        }
+      }
+
+      :global(.link span:last-child) {
+        @include bp.tablet-down {
+          display: none;
+        }
+      }
+    }
+
+    :global(.info-divider) {
+      @include bp.tablet-up {
+        display: none;
+      }
+    }
+  }
+</style>

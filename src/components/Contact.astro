@@ -1,0 +1,72 @@
+---
+import Link from './Link.astro';
+import { email } from '@/data/links';
+import type { LinkItem } from '@/types';
+
+interface Props {
+  data: {
+    eyebrow?: string;
+    title?: string;
+    // keyed by profile: the key is also the icon
+    links: Record<'github' | 'linkedin' | 'upwork', LinkItem>;
+  }
+}
+
+const { data } = Astro.props;
+const { linkedin, github, upwork } = data.links;
+---
+<section class="contact">
+  {data.eyebrow && <p class="eyebrow">{data.eyebrow}</p>}
+  {data.title && <h2 class="title">{data.title}</h2>}
+
+  <div class="info-divider"></div>
+  <!-- the one board button is the profile hiring happens on; the rest are quiet text links -->
+  <Link {...linkedin} icon="linkedin" variant="button" />
+  <div class="contact__links">
+    <Link {...github} icon="github" />
+    <Link {...upwork} icon="upwork" />
+    <Link href={`mailto:${email}`} label={email} ariaLabel={`Email ${email}`} icon="email" obfuscate />
+  </div>
+</section>
+
+<style lang="scss">
+  .contact {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+
+    @include bp.tablet-wide-up {
+      align-items: stretch;
+    }
+
+    :global(.info-divider) {
+      margin-bottom: 2rem;
+    }
+
+    // the LinkedIn button: room for its cast shadow, then a gap before the links
+    :global(.link--button) {
+      // the column stretches its children; the board keeps its own width
+      align-self: center;
+      margin-bottom: calc(var(--px) * 4 + 1.6rem);
+
+      @include bp.tablet-wide-up {
+        align-self: flex-start;
+      }
+    }
+
+    &__links {
+      align-items: flex-start;
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+
+      @media (pointer: coarse) {
+        gap: 0;
+
+        :global(.link) {
+          min-height: 44px;
+        }
+      }
+    }
+  }
+</style>

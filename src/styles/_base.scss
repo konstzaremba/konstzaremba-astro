@@ -1,0 +1,95 @@
+@use "breakpoints" as bp;
+
+:root {
+  color-scheme: light dark;
+  // 62.5% of the browser's default size: 10px at the usual 16px, so 1rem = 10px as before,
+  // but text grows with a visitor's larger default font. Pixel art is sized in px so it stays crisp.
+  font-size: 62.5%;
+  // VT323 and Press Start 2P ship one weight and no italic: never let the browser fake bold or slant
+  // by smearing the glyphs, which breaks the pixel grid
+  font-synthesis: none;
+}
+
+html {
+  overscroll-behavior: none;
+  scroll-snap-type: y mandatory;
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
+}
+
+// selected text takes the lamp's light, like everything the lantern touches
+::selection {
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
+  color: var(--text-primary);
+}
+
+html {
+  background: var(--bg-secondary);
+}
+
+body {
+  color: var(--text-primary);
+  font: 500 2rem / 1.2 var(--font-vt323), sans-serif;
+  min-height: 100dvh;
+  position: relative;
+
+  // the sky is one screen, pinned behind the page: the light stays where the lantern is instead of
+  // stretching over the whole three-screen body (which drew a vertical band on phones)
+  &::before {
+    background: radial-gradient(closest-side, var(--bg-primary) 0%, var(--bg-secondary) 140%);
+    content: '';
+    inset: 0;
+    pointer-events: none;
+    position: fixed;
+    z-index: -1;
+
+    @include bp.tablet-wide-up {
+      // the light follows the lantern, which stands in the right column
+      background: radial-gradient(ellipse 80% 90% at 74% 45%, var(--bg-primary) 20%, var(--bg-secondary) 100%);
+    }
+  }
+
+  // no lantern on the page: the light falls on the middle of the screen
+  &:has(.content--wide)::before {
+    @include bp.tablet-up {
+      background: radial-gradient(ellipse 80% 90% at 50% 40%, var(--bg-primary) 20%, var(--bg-secondary) 100%);
+    }
+  }
+
+  @include bp.laptop-up {
+    font-size: 2.3rem;
+  }
+
+  @include bp.desktop-up {
+    font-size: 2.5rem;
+  }
+}
+
+h1,
+h2,
+h3 {
+  // the browser default is bold; the pixel fonts have a single 400 face
+  font-size: 3.2rem;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+
+  @include bp.tablet-up {
+    font-size: 3.8rem;
+  }
+
+  @include bp.desktop-up {
+    font-size: 4.6rem;
+  }
+}
+
+// text for assistive technology only (e.g. a separator inside an accessible name)
+.visually-hidden {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

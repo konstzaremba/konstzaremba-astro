@@ -1,0 +1,136 @@
+@use 'sass:map';
+
+$breakpoints: (
+  'tablet':      768px,
+  'tablet-wide': 1024px,
+  'laptop':      1280px,
+  'desktop':     1500px,
+  'fullhd':      1920px,
+);
+
+// Named `value` (not `bp`) so it reads well with a namespace: bp.value('tablet')
+@function value($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error "Unknown breakpoint `#{$name}`. Available: #{map.keys($breakpoints)}";
+  }
+
+  @return map.get($breakpoints, $name);
+}
+
+@function max-value($name) {
+  @return value($name) - 0.02px;
+}
+
+@mixin up($name) {
+  @media (min-width: value($name)) {
+    @content;
+  }
+}
+
+@mixin down($name) {
+  @media (max-width: max-value($name)) {
+    @content;
+  }
+}
+
+@mixin between($from, $to) {
+  @if value($from) >= value($to) {
+    @error "between(): `#{$from}` (#{value($from)}) must be smaller than `#{$to}` (#{value($to)}).";
+  }
+
+  @media (min-width: value($from)) and (max-width: max-value($to)) {
+    @content;
+  }
+}
+
+@mixin mobile {
+  @include down('tablet') {
+    @content;
+  }
+}
+
+@mixin tablet {
+  @include between('tablet', 'tablet-wide') {
+    @content;
+  }
+}
+
+@mixin tablet-up {
+  @include up('tablet') {
+    @content;
+  }
+}
+
+@mixin tablet-down {
+  @include down('tablet-wide') {
+    @content;
+  }
+}
+
+@mixin tablet-wide {
+  @include between('tablet-wide', 'laptop') {
+    @content;
+  }
+}
+
+@mixin tablet-wide-up {
+  @include up('tablet-wide') {
+    @content;
+  }
+}
+
+@mixin tablet-wide-down {
+  @include down('laptop') {
+    @content;
+  }
+}
+
+@mixin laptop {
+  @include between('laptop', 'desktop') {
+    @content;
+  }
+}
+
+@mixin laptop-up {
+  @include up('laptop') {
+    @content;
+  }
+}
+
+@mixin laptop-down {
+  @include down('desktop') {
+    @content;
+  }
+}
+
+@mixin desktop {
+  @include between('desktop', 'fullhd') {
+    @content;
+  }
+}
+
+@mixin desktop-up {
+  @include up('desktop') {
+    @content;
+  }
+}
+
+@mixin desktop-down {
+  @include down('fullhd') {
+    @content;
+  }
+}
+
+@mixin fullhd {
+  @include up('fullhd') {
+    @content;
+  }
+}
+
+// The tall lantern is on screen: tablet-wide and up. Phones and tablets get the phone flow
+// with the small lamp in the hero.
+@mixin lantern {
+  @include up('tablet-wide') {
+    @content;
+  }
+}

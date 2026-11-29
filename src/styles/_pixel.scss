@@ -1,0 +1,75 @@
+@use "sass:list";
+@use "sass:string";
+
+// Notched frame one --px thick around a pixel board (box-shadow, so clip-path is not needed)
+@mixin pixel-frame($edge, $extra: null) {
+  $frame:
+    0 calc(var(--px) * -1) 0 0 $edge,
+    0 var(--px) 0 0 $edge,
+    calc(var(--px) * -1) 0 0 0 $edge,
+    var(--px) 0 0 0 $edge;
+
+  @if $extra {
+    box-shadow: $frame, $extra;
+  } @else {
+    box-shadow: $frame;
+  }
+}
+
+// Cream pixel button: notched frame, hard cast shadow, presses down one --px.
+// The element sets --px; the demo card's Visit and the email in Contact use it.
+@mixin pixel-button($edge) {
+  --base: var(--sign-cream);
+  --board: var(--base);
+
+  background: var(--board);
+  color: var(--sign-cream-text);
+  @include pixel-frame($edge, 0 calc(var(--px) * 3) 0 0 rgb(0 0 0 / 0.3));
+
+  &:hover {
+    --board: color-mix(in srgb, var(--base) 80%, white);
+
+    text-decoration: none;
+  }
+
+  &:active {
+    translate: 0 var(--px);
+    @include pixel-frame($edge, 0 calc(var(--px) * 2) 0 0 rgb(0 0 0 / 0.3));
+  }
+
+  &:focus-visible {
+    outline: var(--px) solid var(--text-primary);
+    outline-offset: calc(var(--px) * 3);
+  }
+}
+
+// Kind plaque (see src/data/kinds.ts): client and studio work is a cream plaque nailed on (it leads,
+// Principle 3); a demo is only an outlined plate in $demo-ink. The element sets --px and --edge,
+// the parent sets the font. Used by the home page card's title bar and the /work/ rows.
+@mixin kind-plaque($demo-ink) {
+  letter-spacing: 0.14em;
+  padding: calc(var(--px) * 0.5) calc(var(--px) * 2);
+  @include pixel-frame(var(--edge));
+  color: var(--sign-cream-text);
+}
+
+// Draws a sprite from ASCII rows ('#' = ink, '.' = empty): one background layer per art pixel.
+// The element sets --px and background-size / background-repeat.
+@mixin pixel-sprite($rows...) {
+  $images: ();
+  $positions: ();
+
+  @for $y from 1 through list.length($rows) {
+    $row: list.nth($rows, $y);
+
+    @for $x from 1 through string.length($row) {
+      @if string.slice($row, $x, $x) == '#' {
+        $images: list.append($images, linear-gradient(currentColor 0 0), $separator: comma);
+        $positions: list.append($positions, calc(var(--px) * #{$x - 1}) calc(var(--px) * #{$y - 1}), $separator: comma);
+      }
+    }
+  }
+
+  background-image: $images;
+  background-position: $positions;
+}

@@ -1,0 +1,108 @@
+@use "breakpoints" as bp;
+@use "pixel" as *;
+
+// Phones: a cream pixel button in the bottom-right corner that leads back to the top of the page.
+// No JavaScript: a scroll-driven animation shows it after half a screen of scrolling.
+// Browsers without scroll timelines never show it (the page works without it).
+.back-to-top {
+  display: none;
+
+  @include bp.tablet-down {
+    --px: 3px;
+    --base: var(--sign-cream);
+    --board: var(--base);
+
+    // board with the plank's darker lower edge, as on the signs
+    background: linear-gradient(to bottom, var(--board) calc(100% - var(--px)), color-mix(in srgb, var(--board) 70%, black) 0);
+    bottom: calc(1.6rem + env(safe-area-inset-bottom));
+    color: var(--sign-cream-text);
+    height: calc(var(--px) * 16);
+    place-items: center;
+    position: fixed;
+    right: calc(1.6rem + env(safe-area-inset-right));
+    visibility: hidden;
+    width: calc(var(--px) * 16);
+    z-index: 10;
+    @include pixel-frame(var(--sign-edge), 0 calc(var(--px) * 3) 0 0 rgb(0 0 0 / 0.3));
+
+    @include bp.tablet {
+      right: 4rem;
+
+      .footer--with-contacts + & {
+        bottom: 7rem;
+      }
+    }
+
+    @supports (animation-timeline: scroll()) {
+      display: grid;
+      // the shorthand resets the timeline, so it goes first
+      animation: back-to-top-in steps(4) both;
+      animation-range: 50vh calc(50vh + 6rem);
+      animation-timeline: scroll(root block);
+    }
+
+    // stair-step up arrow on a 7×7 art-pixel grid
+    &::before {
+      background: currentColor;
+      clip-path: polygon(
+        calc(var(--px) * 3) 0, calc(var(--px) * 4) 0,
+        calc(var(--px) * 4) var(--px), calc(var(--px) * 5) var(--px),
+        calc(var(--px) * 5) calc(var(--px) * 2), calc(var(--px) * 6) calc(var(--px) * 2),
+        calc(var(--px) * 6) calc(var(--px) * 3), calc(var(--px) * 7) calc(var(--px) * 3),
+        calc(var(--px) * 7) calc(var(--px) * 4), calc(var(--px) * 5) calc(var(--px) * 4),
+        calc(var(--px) * 5) calc(var(--px) * 7), calc(var(--px) * 2) calc(var(--px) * 7),
+        calc(var(--px) * 2) calc(var(--px) * 4), 0 calc(var(--px) * 4),
+        0 calc(var(--px) * 3), var(--px) calc(var(--px) * 3),
+        var(--px) calc(var(--px) * 2), calc(var(--px) * 2) calc(var(--px) * 2),
+        calc(var(--px) * 2) var(--px), calc(var(--px) * 3) var(--px)
+      );
+      content: '';
+      height: calc(var(--px) * 7);
+      width: calc(var(--px) * 7);
+    }
+
+    &:hover {
+      --board: color-mix(in srgb, var(--base) 80%, white);
+    }
+
+    // transform, not translate: the animation holds translate
+    &:active {
+      transform: translateY(var(--px));
+      @include pixel-frame(var(--sign-edge), 0 calc(var(--px) * 2) 0 0 rgb(0 0 0 / 0.3));
+    }
+
+    &:focus-visible {
+      outline: var(--px) solid var(--text-primary);
+      outline-offset: calc(var(--px) * 2);
+    }
+  }
+}
+
+// rises four art pixels, one step per pixel, while it fades in
+@keyframes back-to-top-in {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--px) * 4);
+    visibility: hidden;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+    visibility: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @keyframes back-to-top-in {
+    from {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    to {
+      opacity: 1;
+      visibility: visible;
+    }
+  }
+}

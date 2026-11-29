@@ -1,0 +1,151 @@
+---
+import type { LinkItem } from '@/types';
+
+type Icon = 'email' | 'github' | 'linkedin' | 'upwork' | 'arrow';
+
+interface Props extends LinkItem {
+  icon?: Icon;
+  variant?: 'text' | 'button' | 'inline';
+  ariaLabel?: string;
+  obfuscate?: boolean;
+}
+
+const { href, label, icon, variant = 'text', ariaLabel, obfuscate = false } = Astro.props;
+
+const newTab = Astro.props.newTab ?? /^https?:\/\//.test(href);
+const hint = newTab ? ' (opens in a new tab)' : href.startsWith('mailto:') ? ' (opens your mail app)' : '';
+const name = hint ? `${ariaLabel ?? label}${hint}` : ariaLabel;
+
+const className = { text: 'link', button: 'link link--button', inline: undefined }[variant];
+const iconClass = icon && variant !== 'inline' ? `link__icon link__icon--${icon}` : undefined;
+
+const encode = (text: string) => [...text].map((char) => `&#${char.codePointAt(0)};`).join('');
+
+const html = obfuscate
+  ? `<a href="${encode(href)}"` +
+    (className ? ` class="${className}"` : '') +
+    (name ? ` aria-label="${encode(name)}"` : '') +
+    (newTab ? ' target="_blank" rel="noopener noreferrer"' : '') +
+    '>' +
+    (variant === 'inline'
+      ? encode(label)
+      : (iconClass ? `<span class="${iconClass}" aria-hidden="true"></span>` : '') + `<span>${encode(label)}</span>`) +
+    '</a>'
+  : '';
+---
+
+{
+  obfuscate ? (
+    <Fragment set:html={html} />
+  ) : (
+    <a
+      href={href}
+      class={className}
+      aria-label={name}
+      target={newTab ? '_blank' : undefined}
+      rel={newTab ? 'noopener noreferrer' : undefined}
+    >
+      {variant === 'inline' ? (
+        label
+      ) : (
+        <>
+          {iconClass && <span class={iconClass} aria-hidden="true" />}
+          <span>{label}</span>
+        </>
+      )}
+    </a>
+  )
+}
+
+<style lang="scss" is:global>
+  @use "pixel" as *;
+
+  .link {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-primary);
+    gap: 1rem;
+    font: 400 2rem / 1 var(--font-vt323);
+    // mixed-case labels (and the email address) read best near normal tracking
+    letter-spacing: 0.04em;
+    text-decoration: none;
+    text-underline-offset: 0.4rem;
+
+    @include bp.tablet-up {
+      font-size: 2.2rem;
+    }
+
+    @include bp.tablet-wide-up {
+      font-size: 2.4rem;
+    }
+
+    @include bp.laptop-up {
+      font-size: 2.8rem;
+    }
+
+    @include bp.desktop-up {
+      font-size: 3.2rem;
+    }
+
+    // same underline as the hero contact row: the divider's light under the label
+    &:hover {
+      text-decoration: underline 2px var(--accent);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--text-primary);
+      outline-offset: 4px;
+    }
+
+    &__icon {
+      background: no-repeat center/cover;
+      flex: none;
+      height: 32px;
+      image-rendering: pixelated;
+      width: 32px;
+
+      &--email {
+        background-image: url('../assets/images/icons/email.png');
+      }
+
+      &--github {
+        background-image: url('../assets/images/icons/github.png');
+      }
+
+      &--linkedin {
+        background-image: url('../assets/images/icons/linkedin.png');
+      }
+
+      &--upwork {
+        background-image: url('../assets/images/icons/upwork.png');
+      }
+
+      &--arrow {
+        background-image: url('../assets/images/icons/arrow.png');
+      }
+    }
+
+    // a section's main action (the email in Contact, a demo's Visit): a cream pixel button.
+    // Size and outer spacing are tuned by the parent.
+    &--button {
+      --px: 3px;
+
+      font-size: 2.4rem;
+      gap: calc(var(--px) * 3);
+      // room for the frame and the cast shadow
+      margin: var(--px);
+      padding: calc(var(--px) * 1.5) calc(var(--px) * 2.5) calc(var(--px) * 1.5) calc(var(--px) * 1.5);
+      @include pixel-button(var(--sign-edge));
+
+      @include bp.tablet-wide-up {
+        --px: 4px;
+
+        font-size: 2.8rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 3.2rem;
+      }
+    }
+  }
+</style>

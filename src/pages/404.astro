@@ -1,0 +1,48 @@
+---
+// On tablets and up the lantern carries a single "home" board,
+// since the main sections only exist on the home page.
+import Layout from '@/layouts/Layout.astro';
+import type { Sign } from '@/components/Scene.astro';
+
+const signs: Sign[] = [{ href: '/', label: 'home', teal: true, left: true }];
+---
+
+<Layout
+  title="Page not found — Konstantin Zaremba"
+  description="This page does not exist."
+  noindex
+  signs={signs}
+  signsLabel="Back to the home page"
+>
+  <div class="content-block not-found">
+    <p class="eyebrow">Page not found</p>
+    <h1 class="title">Error 404</h1>
+    <div class="info-divider"></div>
+    <p class="not-found__text">This road leads nowhere. The page you're after has moved or never existed.</p>
+  </div>
+</Layout>
+
+<style lang="scss">
+  .not-found {
+    &__text {
+      color: var(--text-primary);
+      font: 400 2rem / 1.2 var(--font-vt323);
+      
+      @include bp.tablet-up {
+        font-size: 2.2rem;
+      }
+
+      @include bp.tablet-wide-up {
+        font-size: 2.4rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.8rem;
+      }      
+    }
+
+    :global(.title) {
+      margin-bottom: 0;
+    }
+  }
+</style>

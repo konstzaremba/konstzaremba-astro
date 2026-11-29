@@ -1,0 +1,391 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { Image } from 'astro:assets';
+import Link from './Link.astro';
+import { kindLabel } from '@/data/kinds';
+
+interface Props {
+  projects: CollectionEntry<'demos'>[];
+}
+
+const { projects } = Astro.props;
+
+// what the window's address bar shows: the bare domain, without the www.
+const domain = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+---
+
+<ul class="projects" role="list">
+  {
+    projects.map(({ data: { title, url, topic, summary, screenshots, kind, year } }) => {
+      const shot = screenshots[0];
+
+      return (
+        <li class="projects__item">
+          <article class="projects__row">
+            <div class="projects__text">
+              <p class="projects__topic">{topic}</p>
+              <h2 class="projects__title">{title}</h2>
+              <p class="projects__meta">
+                <span class="projects__kind">{kindLabel(kind)}</span>
+                {year && (
+                  <span>|</span>
+                  <span class="projects__facts">
+                    <span class="visually-hidden">, </span>
+                    {year}
+                  </span>
+                )}
+              </p>
+              <p class="projects__summary">{summary}</p>
+              <Link href={url} label="Visit" ariaLabel={`Visit ${title}`} icon="arrow" variant="button" />
+            </div>
+
+            <figure class="projects__window">
+              <div class="projects__bar" aria-hidden="true">
+                <span class="projects__dots" />
+                <span class="projects__domain">{domain(url)}</span>
+              </div>
+              {shot ? (
+                <Image
+                  class="projects__shot"
+                  src={shot.src}
+                  alt={shot.alt}
+                  widths={[480, 800, 1200]}
+                  sizes="(min-width: 1024px) 640px, 100vw"
+                  format="avif"
+                />
+              ) : (
+                <div class="projects__shot projects__shot--empty" aria-hidden="true">
+                  <span class="projects__glyph" />
+                  <span class="projects__soon">Screenshot soon</span>
+                </div>
+              )}
+            </figure>
+          </article>
+        </li>
+      );
+    })
+  }
+</ul>
+
+<style lang="scss">
+  @use "sass:list";
+  @use "sass:map";
+  @use "sass:string";
+  @use "pixel" as *;
+
+  // Pixel art as one box-shadow per art pixel, drawn by an element one pixel in size placed at (-1, -1).
+  // Each row is a string; a character in $colors paints that pixel, any other character leaves it empty.
+  @function pixel-art($rows, $colors, $unit) {
+    $shadows: ();
+
+    @for $y from 1 through list.length($rows) {
+      $row: list.nth($rows, $y);
+
+      @for $x from 1 through string.length($row) {
+        $char: string.slice($row, $x, $x);
+
+        @if map.has-key($colors, $char) {
+          $shadows: list.append(
+            $shadows,
+            calc(#{$unit} * #{$x}) calc(#{$unit} * #{$y}) 0 0 map.get($colors, $char),
+            $separator: comma
+          );
+        }
+      }
+    }
+
+    @return $shadows;
+  }
+
+  // the placeholder's "picture" glyph: a framed sky with the sun and two hills, 12×10 art pixels
+  $picture: (
+    'XXXXXXXXXXXX',
+    'X..........X',
+    'X.......SS.X',
+    'X.......SS.X',
+    'X..........X',
+    'X...H......X',
+    'X..HHH..H..X',
+    'X.HHHHHHHH.X',
+    'XHHHHHHHHHHX',
+    'XXXXXXXXXXXX'
+  );
+
+  .projects {
+    --px: 3px;
+    --edge: var(--sign-edge);
+
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    text-align: left;
+    padding-bottom: 4rem;
+
+    @include bp.tablet-wide-up {
+      --px: 4px;
+    }
+
+    // rows are parted by a dashed pixel rule in the divider's light
+    &__item + &__item {
+      background: repeating-linear-gradient(
+          to right,
+          color-mix(in srgb, var(--accent) 50%, transparent) 0 calc(var(--px) * 2),
+          transparent 0 calc(var(--px) * 4)
+        )
+        top / 100% var(--px) no-repeat;
+    }
+
+    &__row {
+      display: grid;
+      gap: calc(var(--px) * 8);
+      // one explicit column that may shrink: an implicit auto track grows to the min-content of the
+      // window bar's nowrap domain and widened the page on phones at a 200% default font
+      grid-template-columns: minmax(0, 1fr);
+      padding: calc(var(--px) * 12) 0;     
+
+      @include bp.tablet-up {
+        align-items: center;
+        gap: calc(var(--px) * 10);
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      }
+
+      @include bp.laptop-up {
+        gap: calc(var(--px) * 16);
+        grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      }
+
+      @include bp.desktop-up {
+        grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      }
+    }
+
+    &__item:first-child  &__row{
+      padding-top: 0;
+    }
+
+    // phones: the window leads the row, so the list reads as a gallery while scrolling
+    &__window {
+      @include bp.mobile {
+        order: -1;
+      }
+    }
+
+    &__topic {
+      color: var(--accent-text);
+      font-size: 1.8rem;
+      letter-spacing: 0.14em;
+      line-height: 1.2;
+      margin-bottom: 0.6rem;
+      text-transform: uppercase;
+
+      @include bp.tablet-wide-up {
+        font-size: 2rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.4rem;
+      }
+    }
+
+    &__title {
+      color: var(--text-secondary);
+      font-size: 3.6rem;
+      line-height: 1;
+      margin-bottom: 1.6rem;
+      // a long name wraps between words, and breaks inside one only when a single word cannot fit
+      // (at 320px with a 200% default font "Ecowindows" still does: the phone title step is a later fix)
+      overflow-wrap: break-word;
+
+      @include bp.tablet-wide-up {
+        font-size: 4.4rem;
+      }
+
+      @include bp.desktop-up {
+        font-size: 5.6rem;
+      }
+    }
+
+    // the kind plaque and the fact line, under the title
+    &__meta {
+      align-items: center;
+      display: flex;
+      flex-wrap: wrap;
+      font: 400 1.8rem / 1 var(--font-vt323);
+      gap: calc(var(--px) * 2) calc(var(--px) * 5);
+      margin-bottom: calc(var(--px) * 6);
+
+      @include bp.tablet-wide-up {
+        font-size: 2rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.4rem;
+      }
+    }
+
+    // on the sky, not on a teal bar: the demo plate takes the secondary text colour
+    &__kind {
+      // room for the notched frame
+      margin: var(--px);
+      text-transform: uppercase;
+      // @include kind-plaque(var(--text-secondary));
+    }
+
+    &__facts {
+      color: var(--text-secondary);
+      letter-spacing: 0.04em;
+    }
+
+    &__summary {
+      color: var(--text-primary);
+      font: 400 2rem / 1.2 var(--font-vt323);
+      margin-bottom: calc(var(--px) * 8);
+
+      @include bp.tablet-up {
+        font-size: 2.2rem;
+      }
+
+      @include bp.tablet-wide-up {
+        font-size: 2.4rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.8rem;
+      }
+    }
+
+    // the Visit button (Link variant="button"), sized as on the home page cards
+    :global(.link--button) {
+      font-size: 2.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+
+      @include bp.tablet-wide-up {
+        font-size: 2.4rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.8rem;
+      }
+    }
+
+    :global(.link__icon) {
+      background-color: transparent;
+    }
+
+    // a pixel browser window: notched frame and the hard cast shadow of the signboards
+    &__window {
+      background: var(--bg-secondary);
+      filter: drop-shadow(0 calc(var(--px) * 2) 0 rgb(0 0 0 / 0.3));
+      margin: var(--px) var(--px) calc(var(--px) * 3);
+      @include pixel-frame(var(--edge));
+    }
+
+    // title bar: the teal board of the card heads, with three window buttons and the domain
+    &__bar {
+      --board: var(--sign-teal);
+
+      align-items: center;
+      background: var(--board);
+      border-bottom: var(--px) solid var(--edge);
+      box-shadow:
+        inset var(--px) var(--px) 0 0 color-mix(in srgb, var(--board) 75%, white),
+        inset 0 calc(var(--px) * -1) 0 0 color-mix(in srgb, var(--board) 65%, black);
+      color: var(--sign-teal-text);
+      display: flex;
+      gap: calc(var(--px) * 4);
+      padding: calc(var(--px) * 2) calc(var(--px) * 3);
+    }
+
+    // three square buttons, one drawn by the element and two by its shadows
+    &__dots {
+      background: var(--sign-cream);
+      box-shadow:
+        calc(var(--px) * 4) 0 0 0 var(--sign-cream),
+        calc(var(--px) * 8) 0 0 0 var(--sign-cream);
+      flex: none;
+      height: calc(var(--px) * 2);
+      margin-right: calc(var(--px) * 8);
+      width: calc(var(--px) * 2);
+    }
+
+    &__domain {
+      font: 400 1.8rem / 1 var(--font-vt323);
+      letter-spacing: 0.06em;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      @include bp.laptop-up {
+        font-size: 2.2rem;
+      }
+    }
+
+    &__shot {
+      aspect-ratio: 16 / 10;
+      display: block;
+      height: auto;
+      object-fit: cover;
+      object-position: top;
+      width: 100%;
+
+      // no screenshot yet: a two-tone dither in the sky's colours with the picture glyph
+      &--empty {
+        --dither-a: var(--bg-secondary);
+        --dither-b: color-mix(in srgb, var(--bg-primary) 35%, var(--bg-secondary));
+
+        align-content: center;
+        background: repeating-conic-gradient(var(--dither-a) 0 25%, var(--dither-b) 0 50%) 0 0 /
+          calc(var(--px) * 2) calc(var(--px) * 2);
+        // inner light rule, as in the body of the card dialog box
+        box-shadow: inset 0 0 0 var(--px) color-mix(in srgb, var(--text-primary) 12%, transparent);
+        display: grid;
+        gap: calc(var(--px) * 6);
+        justify-items: center;
+      }
+    }
+
+    &__glyph {
+      --g: calc(var(--px) * 2);
+
+      height: calc(var(--g) * 10);
+      position: relative;
+      width: calc(var(--g) * 12);
+
+      &::before {
+        box-shadow: pixel-art(
+          $picture,
+          (
+            'X': color-mix(in srgb, var(--text-secondary) 55%, transparent),
+            'H': color-mix(in srgb, var(--text-secondary) 35%, transparent),
+            'S': var(--accent),
+          ),
+          var(--g)
+        );
+        content: '';
+        height: var(--g);
+        left: calc(var(--g) * -1);
+        position: absolute;
+        top: calc(var(--g) * -1);
+        width: var(--g);
+      }
+    }
+
+    &__soon {
+      // a cream tag, so the label stays legible over the dither
+      background: var(--sign-cream);
+      color: var(--sign-cream-text);
+      font: 400 1.8rem / 1 var(--font-vt323);
+      letter-spacing: 0.14em;
+      padding: var(--px) calc(var(--px) * 3);
+      text-transform: uppercase;
+      @include pixel-frame(var(--edge));
+
+      @include bp.laptop-up {
+        font-size: 2.2rem;
+      }
+    }
+  }
+</style>

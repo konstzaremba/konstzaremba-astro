@@ -1,0 +1,21 @@
+:root {
+  --bg-primary: light-dark(#82a3b9, #2a2f5a);
+  --bg-secondary: light-dark(#e4edf3, #201d4c);
+
+  --text-primary: light-dark(#231c21, #ebe6f2);
+  --text-secondary: light-dark(#26313d, #b4b0d6);
+
+  // lantern glow and the divider under the title
+  --accent: light-dark(#8c2f27, #f0b957);
+  // accent for text: deeper ember by day (4.7:1 on the dusk wash), same amber by night
+  --accent-text: light-dark(#611b15, #f0b957);
+
+  // status dot: signboard teal by day, lamp amber by night
+  --status: light-dark(#2f6f7a, #f0b957);
+
+  --sign-cream:light-dark(#ecdcb0, #b9a678);
+  --sign-cream-text: light-dark(#2a2024, #1b1620);
+  --sign-teal: light-dark(#2f6f7a, #1f4a52);
+  --sign-teal-text: light-dark(#f6ead0, #ffe2a0);
+  --sign-edge: light-dark(#231c21, #0f0d2c);
+}

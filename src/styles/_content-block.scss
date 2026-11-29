@@ -1,0 +1,35 @@
+@use "breakpoints" as bp;
+
+.content-block {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 100dvh;
+  scroll-snap-align: start;
+  padding: 3rem 0;
+
+  // phones: room under each section for the fixed back-to-top board (48px, 1.6rem from the edge),
+  // so a section taller than the screen can scroll its last line clear of it
+  @include bp.mobile {
+    padding-bottom: calc(48px + 3.2rem);
+  }
+
+  @include bp.tablet-wide-up {
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation:
+          content-block-enter linear both,
+          content-block-leave linear both;
+        animation-range:
+          entry 20% entry 60%,
+          exit 40% exit 80%;
+        animation-timeline: view();
+      }
+    }
+
+    align-items: flex-start;
+    padding: 0;
+    justify-content: center;
+  }
+}

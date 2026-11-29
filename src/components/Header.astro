@@ -1,0 +1,161 @@
+---
+import { getNav } from '@/data/common/nav';
+import Menu from './Menu.astro';
+
+const nav = getNav(Astro.url.pathname);
+---
+
+<header class="header">
+  <div class="center">
+    <div class="header__inner">
+      <a href="/" class="header__home" aria-label="Home"></a>
+      <button class="burger" popovertarget="menu" aria-label="Open menu"></button>
+      {nav?.length && <nav class="header__nav" aria-label="Main">
+        {nav.map(item => (<a href={item.href} class="header__nav-link">{item.label}</a>)) }
+      </nav>}
+    </div>
+  </div>
+</header>
+
+<Menu nav={nav} />
+
+<style lang="scss">
+  @use "pixel" as *;
+
+  .header {
+    --header-py-start: 2rem;
+    --header-py-end: 0.6rem;
+
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;    
+    z-index: 10;
+    padding: var(--header-py-start) 0;
+
+    @include bp.laptop-up {
+      --header-py-start: 4rem;
+      --header-py-end: 1.5rem;
+    }
+
+    &__inner {
+      align-items: center;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    // cream pixel button with a 7×7 house sprite, matching the burger and nav boards
+    &__home {
+      --px: 3px;
+
+      display: grid;
+      height: calc(var(--px) * 16);
+      margin: var(--px);
+      place-items: center;
+      width: calc(var(--px) * 16);
+      @include pixel-button(var(--sign-edge));
+
+      &::before {
+        background-repeat: no-repeat;
+        background-size: var(--px) var(--px);
+        content: '';
+        height: calc(var(--px) * 7);
+        width: calc(var(--px) * 7);
+        @include pixel-sprite(
+          '...#...',
+          '..#.#..',
+          '.#...#.',
+          '#.###.#',
+          '..#.#..',
+          '..#.#..',
+          '..###..'
+        );
+      }
+    }
+
+    &__nav {
+      display: none;
+
+      @include bp.tablet-up {
+        display: flex;
+        gap: 2rem;
+        // the links' targets form a scroll-spy group: the link of the section in view is :target-current
+        scroll-target-group: auto;
+        margin-left: auto;
+      }      
+      
+    }
+
+    // small cream boards, like the scene signs: same edge, same cast shadow, the middle one teal
+    &__nav-link {
+      --px: 3px;
+
+      font-size: 2rem;
+      line-height: 1;
+      // room for the frame and the cast shadow
+      margin: var(--px);
+      padding: calc(var(--px)) calc(var(--px) * 4) calc(var(--px) * 1.5);
+      text-decoration: none;
+      text-transform: capitalize;
+      white-space: nowrap;
+      @include pixel-button(var(--sign-edge));
+
+      @include bp.tablet-wide-up {
+        --px: 4px;
+
+        font-size: 2.2rem;
+      }
+
+      &:nth-child(2) {
+        --base: var(--sign-teal);
+
+        color: var(--sign-teal-text);
+      }
+
+      // the section in view: the board is lit, as on the scene signs.
+      // Its own rule: an unknown pseudo-class would drop a whole selector list.
+      @supports selector(:target-current) {
+        &:target-current {
+          --board: color-mix(in srgb, var(--base) 80%, white);
+        }
+      }
+    }
+
+    :global(.burger) {
+      @include bp.tablet-up {
+        display: none;
+      }
+    }
+
+    // no Popover API: the burger would open nothing, so phones get the boards in the header instead
+    @supports not selector(:popover-open) {
+      :global(.burger) {
+        display: none;
+      }
+
+      &__nav {
+        display: flex;
+        gap: 1rem;
+        margin-left: auto;
+      }
+    }
+
+    @supports (animation-timeline: scroll()) {
+      @media (prefers-reduced-motion: no-preference) {
+        animation: header-compress linear both;
+        animation-timeline: scroll(root);
+        animation-range: 0 120px;
+      }
+    }
+
+    @keyframes header-compress {
+      from {
+        padding-block: var(--header-py-start);
+      }
+      to {
+        padding-block: var(--header-py-end);
+      }
+    } 
+  }
+</style>
+

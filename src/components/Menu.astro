@@ -1,0 +1,185 @@
+---
+import Link from './Link.astro';
+import { email, profiles } from '@/data/links';
+import type { LinkItem } from '@/types';
+
+interface Props {
+  nav: LinkItem[];
+}
+
+const { nav } = Astro.props;
+const { pathname } = Astro.url;
+---
+
+<!--
+  Phone menu: a native popover, opened by the header burger (popovertarget), no JavaScript.
+  The browser gives it the top layer, Escape, light dismiss and focus return to the burger.
+  Every link leaves the page (the header only renders where there is no lantern), so the menu
+  does not need to close itself after a tap.
+-->
+<div id="menu" class="menu" popover aria-label="Menu">
+  <div class="center">
+    <!-- the popover covers the header, so the close button sits exactly where the burger was -->
+    <div class="menu__bar">
+      <button class="burger burger--close" popovertarget="menu" popovertargetaction="hide" aria-label="Close menu" autofocus></button>
+    </div>
+
+    <nav class="menu__nav" aria-label="Main">
+      {nav.map((item) => (
+        <a href={item.href} class="menu__nav-link" aria-current={item.href === pathname ? 'page' : undefined}>
+          {item.label}
+        </a>
+      ))}
+    </nav>
+
+    <div class="info-divider"></div>
+
+    <div class="menu__contacts">
+      <Link href={`mailto:${email}`} label={email} ariaLabel={`Email ${email}`} icon="email" variant="button" obfuscate />
+      <div class="menu__profiles">
+        {(Object.keys(profiles) as (keyof typeof profiles)[]).map((key) => (
+          <Link {...profiles[key]} icon={key} />
+        ))}
+      </div>
+    </div>
+  </div>
+</div>
+
+<style lang="scss">
+  @use "pixel" as *;
+
+  .menu {
+    // reset the UA popover box: a full-screen sheet of the same dusk / night sky as the page
+    background: radial-gradient(ellipse 120% 80% at 50% 30%, var(--bg-primary) 0%, var(--bg-secondary) 100%);
+    border: 0;
+    color: var(--text-primary);
+    height: 100dvh;
+    inset: 0;
+    margin: 0;
+    max-height: none;
+    max-width: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 0 calc(4rem + env(safe-area-inset-bottom));
+    width: 100%;
+
+    // whole-pixel entrance, frame by frame: drops four art pixels in steps(4) while it fades in.
+    // allow-discrete keeps the popover on screen while the exit plays.
+    --px: 3px;
+
+    opacity: 0;
+    translate: 0 calc(var(--px) * -4);
+    transition:
+      opacity 0.16s steps(4),
+      translate 0.16s steps(4),
+      display 0.16s allow-discrete,
+      overlay 0.16s allow-discrete;
+
+    &:popover-open {
+      opacity: 1;
+      translate: 0 0;
+
+      @starting-style {
+        opacity: 0;
+        translate: 0 calc(var(--px) * -4);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      translate: none;
+
+      &:popover-open {
+        @starting-style {
+          translate: none;
+        }
+      }
+    }
+
+    // the desktop header shows its own nav: the menu is never needed there
+    @include bp.laptop-up {
+      display: none;
+    }
+
+    // same block size as the header (2rem padding + the 48px burger), so the cross replaces the bars in place
+    &__bar {
+      display: flex;
+      justify-content: flex-end;
+      padding: 2rem 0;
+    }
+
+    &__nav {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+      gap: calc(var(--px) * 6);
+      padding-top: 4rem;
+
+      @include bp.tablet-up {
+        padding-top: 6rem;
+      }
+    }
+
+    // the header's boards, larger for thumbs: the middle one teal, the current page lit
+    &__nav-link {
+      font-size: 3.2rem;
+      line-height: 1;
+      margin: var(--px);
+      min-width: 20rem;
+      padding: calc(var(--px) * 2) calc(var(--px) * 6) calc(var(--px) * 2.5);
+      text-align: center;
+      text-decoration: none;
+      text-transform: capitalize;
+      white-space: nowrap;
+      @include pixel-button(var(--sign-edge));
+
+      &:nth-child(2) {
+        --base: var(--sign-teal);
+
+        color: var(--sign-teal-text);
+      }
+
+      &[aria-current='page'] {
+        --board: color-mix(in srgb, var(--base) 80%, white);
+      }
+    }
+
+    :global(.info-divider) {
+      margin: 4rem auto 3rem;
+    }
+
+    &__contacts {
+      align-items: center;
+      display: flex;
+      flex-direction: column;
+
+      // the email button: room for its cast shadow, then a gap before the profiles (as in Contact)
+      :global(.link--button) {
+        margin-bottom: calc(var(--px) * 4 + 1.6rem);
+      }
+    }
+
+    &__profiles {
+      align-items: flex-start;
+      display: flex;
+      flex-direction: column;
+
+      // 44px taps on touch screens
+      :global(.link) {
+        min-height: 44px;
+      }
+    }
+  }
+
+  // the page behind does not scroll while the menu is open (html carries the scroll snap)
+  :global(html:has(.menu:popover-open)) {
+    overflow: hidden;
+  }
+
+  // no Popover API (Safari before 17, iOS before 18.3): the attribute means nothing there, so the
+  // sheet would sit open over the page. Hide it and the burger; the header shows its nav instead.
+  @supports not selector(:popover-open) {
+    .menu {
+      display: none;
+    }
+  }
+</style>

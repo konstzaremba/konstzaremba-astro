@@ -1,0 +1,45 @@
+---
+import DemoCard from '@/components/DemoCard.astro';
+import Link from '@/components/Link.astro';
+import type { LinkItem } from '@/types';
+
+interface Props {
+  eyebrow?: string;
+  title?: string;
+  text?: string;
+  projects: any[];
+  link?: LinkItem;
+}
+
+const {eyebrow, title, text, projects, link} = Astro.props;
+---
+
+<section class="projects">
+  {eyebrow && <p class="eyebrow">{eyebrow}</p>}
+  {title && <h2 class="title">{title}</h2>}
+  {(eyebrow || title) && <div class="info-divider"></div>}
+  
+  {text && <p>{text}</p>}
+  <div class="projects__list">
+    {projects.map((demo, i) => <DemoCard demo={demo} open={i === 0} />)}
+  </div>  
+  {link && <Link href={link.href} label={link.label} newTab={link.newTab}/>}  
+</section>
+
+<style lang="scss">
+  .projects {
+    // the column centres or start-aligns its children, so without this the section shrinks to its
+    // content: with every card closed (keyboard can close the open one) the list narrowed 600 -> 433px
+    width: 100%;
+
+    &__list {
+      margin-bottom: 3rem;
+      
+      @include bp.tablet-down {
+        display: flex;
+      flex-direction: column;
+      align-items: center;
+      }      
+    }
+  }
+</style>

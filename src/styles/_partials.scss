@@ -1,0 +1,84 @@
+@use "breakpoints" as bp;
+@use "pixel" as *;
+
+.info-divider {
+  background: var(--accent);
+  height: 2px;
+  margin: 1.6rem auto 1.8rem;
+  opacity: 0.5;
+  width: 10rem;
+
+  @include bp.tablet-wide-up {
+    margin: 1.6rem 0 2rem;
+    width: 12rem;
+  }
+
+  &--large {
+    width: 14rem;
+    margin: 2rem auto 2.4rem;
+
+    @include bp.tablet-wide-up {
+      width: 18rem;
+      margin: 2.4rem 0 3rem;
+    }
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+// Cream pixel button with three bars; turns into a stair-step cross while the menu is open.
+// The swap is instant on purpose: pixel art changes frame by frame, it does not morph.
+.burger {
+  --px: 3px;
+
+  border: 0;
+  cursor: pointer;
+  display: grid;
+  height: calc(var(--px) * 16);
+  padding: 0;
+  place-items: center;
+  width: calc(var(--px) * 16);
+  @include pixel-button(var(--sign-edge));
+
+  // 7×7 art-pixel icon, same grid as the back-to-top arrow
+  &::before {
+    background-repeat: no-repeat;
+    background-size: var(--px) var(--px);
+    content: '';
+    height: calc(var(--px) * 7);
+    width: calc(var(--px) * 7);
+    @include pixel-sprite(
+      '.......',
+      '#######',
+      '.......',
+      '#######',
+      '.......',
+      '#######',
+      '.......'
+    );
+  }
+
+  // --close: the cross inside the open menu, where the burger itself is covered by the popover
+  &[aria-expanded='true']::before,
+  &--close::before {
+    @include pixel-sprite(
+      '#.....#',
+      '.#...#.',
+      '..#.#..',
+      '...#...',
+      '..#.#..',
+      '.#...#.',
+      '#.....#'
+    );
+  }
+}
+
+.center {
+  padding: 0 1.5rem;
+
+  @include bp.tablet-up {
+    padding: 0 4rem;
+  }
+}

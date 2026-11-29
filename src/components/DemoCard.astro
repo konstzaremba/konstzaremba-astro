@@ -1,0 +1,302 @@
+---
+// A demo project as a framed pixel accordion: the title bar with a badge is the <summary>,
+// clicking it unfolds the short summary and a Visit button.
+// The full Markdown body is kept for the demo's own page.
+import type { CollectionEntry } from 'astro:content';
+import Link from './Link.astro';
+import { kindLabel } from '@/data/kinds';
+
+interface Props {
+  demo: CollectionEntry<'demos'>;
+  // the list keeps one card open (see the [open] title bar rule), so one of them starts open
+  open?: boolean;
+}
+
+const { demo, open = false } = Astro.props;
+const { title, url, icon, summary, kind } = demo.data;
+---
+
+<details class="project" name="projects" open={open}>
+  <summary class="project__head">
+    <span class={`project__icon project__icon--${icon}`} aria-hidden="true"></span>
+    <span class="project__title">{title}</span>
+    <!-- client work or a personal demo, readable on the closed card; the comma keeps the summary's name clear -->
+    <span class="project__kind"><span class="visually-hidden">, </span>{kindLabel(kind)}</span>
+    <span class="project__toggle" aria-hidden="true">
+      <span class="project__arrow"></span>
+    </span>
+  </summary>
+  <div class="project__body">
+    <p>{summary}</p>
+    <Link href={url} label="Visit" ariaLabel={`Visit ${title}`} icon="arrow" variant="button" />
+  </div>
+</details>
+
+<style lang="scss">
+  @use "pixel" as *;
+
+  // A demo project as a framed pixel accordion: teal title bar, panel body, cream Visit button
+  .project {
+    --px: 3px;
+    --edge: var(--sign-edge);
+    --panel: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+
+    background: var(--panel);
+    // hard cast shadow, the same as under the signboards
+    filter: drop-shadow(0 calc(var(--px) * 2) 0 rgb(0 0 0 / 0.3));
+    // lets the body animate from 0 to its natural (auto) height
+    interpolate-size: allow-keywords;
+    margin: calc(var(--px) * 2) var(--px) calc(var(--px) * 4);
+    text-align: left;
+    width: calc(100% - var(--px) * 2);
+    @include pixel-frame(var(--edge));
+
+    @include bp.tablet-up {
+      max-width: 64rem;
+    }
+
+    @include bp.tablet-wide-up {
+      --px: 4px;
+
+      max-width: none;
+    }
+
+    // the unfolding part: chunky, stepped slide to match the pixel look
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+    }
+
+    &[open]::details-content {
+      block-size: auto;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      &::details-content {
+        transition:
+          block-size 0.24s steps(6),
+          content-visibility 0.24s allow-discrete;
+      }
+    }
+
+    // title bar: the clickable summary with the project name and its badge on the right
+    &__head {
+      --board: var(--sign-teal);
+
+      align-items: center;
+      background: var(--board);
+      // bevel: lit top-left, plank-thick bottom edge, as on the icon tiles
+      box-shadow:
+        inset var(--px) var(--px) 0 0 color-mix(in srgb, var(--board) 75%, white),
+        inset 0 calc(var(--px) * -1) 0 0 color-mix(in srgb, var(--board) 65%, black);
+      color: var(--sign-teal-text);
+      cursor: pointer;
+      display: flex;
+      font: 400 2.4rem / 1 var(--font-vt323);
+      gap: calc(var(--px) * 3);
+      letter-spacing: 0.14em;
+      // drops the default disclosure triangle
+      list-style: none;
+      margin: 0;
+      padding: calc(var(--px) * 3) calc(var(--px) * 4);
+      text-transform: uppercase;
+      user-select: none;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: var(--px) solid var(--sign-teal-text);
+        outline-offset: calc(var(--px) * -3);
+      }
+
+      @include bp.tablet-wide-up {
+        font-size: 2.8rem;
+      }
+
+      @include bp.desktop-up {
+        font-size: 3.2rem;
+      }
+    }
+
+    // 32px pixel-art badge in the title bar: says what the project is about
+    &__icon {
+      background: no-repeat center / 100%;
+      flex: none;
+      height: 32px;
+      image-rendering: pixelated;
+      width: 32px;
+
+      &--flag {
+        background-image: url('../assets/images/icons/flag.png');
+      }
+
+      &--plane {
+        background-image: url('../assets/images/icons/plane.png');
+      }
+
+      &--window {
+        background-image: url('../assets/images/icons/window.png');
+      }
+
+      &--studio {
+        background-image: url('../assets/images/icons/studio.png');
+      }
+    }
+
+    // the name may wrap on narrow phones; the kind tag and the tile never shrink.
+    // overflow-wrap is the last resort: a single long word breaks instead of widening the page
+    &__title {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    // below 360px the bar cannot hold badge + name + kind tag + tile (about 315px against 282px at 320px,
+    // WCAG 1.4.10 Reflow): the decorative badge steps aside, the tag that carries meaning stays
+    @media (max-width: 359.98px) {
+      &__icon {
+        display: none;
+      }
+    }
+
+    // client, studio or demo, pushed to the right next to the tile (the plaque is shared with /work/)
+    &__kind {
+      flex: none;
+      font-size: 1.8rem;
+      margin-left: auto;
+      opacity: 0.6;
+      // @include kind-plaque(var(--sign-teal-text));
+
+      @include bp.tablet-wide-up {
+        font-size: 2rem;
+      }
+
+      @include bp.desktop-up {
+        font-size: 2.4rem;
+      }
+    }
+
+    // 32px icon tile on the right of the title bar, the same tile as the Visit icon (one art pixel = 1px).
+    // Only a picture: the whole <summary> is the control, so it lights up and presses with the bar
+    &__toggle {
+      background: url('../assets/images/icons/tile.png') no-repeat center / 100%;
+      flex: none;
+      height: 32px;
+      image-rendering: pixelated;
+      position: relative;
+      width: 32px;
+    }
+
+    // one card stays open without JavaScript: a pointer on the open card's bar does nothing, so a click
+    // never collapses the list to all-closed and the vertically centred section keeps its height.
+    // Keyboard users can still close it with Enter or Space (the summary keeps its focus and behaviour).
+    // Opening another card still closes this one through the shared name="projects".
+    &[open] &__head {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    &:not([open]) &__head:hover &__toggle {
+      filter: brightness(1.12);
+    }
+
+    &:not([open]) &__head:active &__toggle {
+      translate: 0 1px;
+    }
+
+    // 15×15 cream arrow centred on the tile's face. The shadow sits on this box and the drawing turns inside it,
+    // so the shadow stays bottom-right (light from the top-left) whichever way the arrow points
+    &__arrow {
+      filter: drop-shadow(1px 1px 0 #153238);
+      height: 15px;
+      left: 8px;
+      position: absolute;
+      top: 7px;
+      width: 15px;
+
+      &::before {
+        background: url('../assets/images/icons/arrow-down.png') no-repeat center / 100%;
+        content: '';
+        display: block;
+        height: 100%;
+        image-rendering: pixelated;
+        width: 100%;
+      }
+    }
+
+    // points down while closed, flips up once the card is open
+    &[open] &__arrow::before {
+      rotate: 180deg;
+    }
+
+    // two frames per flip, so every frame (0°, 90°, 180°) stays on the pixel grid
+    @media (prefers-reduced-motion: no-preference) {
+      &__arrow::before {
+        transition: rotate 0.24s steps(2);
+      }
+    }
+
+    &__body {
+      // divider between the title bar and the body; lives on the body so a closed card keeps a single edge
+      border-top: var(--px) solid var(--edge);
+      // inner light rule of the classic double-framed dialog box
+      box-shadow: inset 0 0 0 var(--px) color-mix(in srgb, var(--text-primary) 12%, transparent);
+      color: var(--text-primary);
+      font: 400 2rem / 1.2 var(--font-vt323);
+      padding: calc(var(--px) * 5) calc(var(--px) * 5) calc(var(--px) * 6);
+
+      @include bp.tablet-up {
+        font-size: 2.2rem;
+      }
+
+      @include bp.tablet-wide-up {
+        font-size: 2.4rem;
+      }
+
+      @include bp.laptop-up {
+        font-size: 2.8rem;
+      }
+
+      p {
+        margin-bottom: calc(var(--px) * 6);
+        text-wrap: pretty;
+
+        // every card opens to the same height, so switching cards does not shift the centred section.
+        // 3 lines = the longest summary on phones and tablets (320-1023px), 2 lines in the two-column
+        // layout; raise them if a longer summary is added
+        min-height: 3lh;
+
+        @include bp.tablet-wide-up {
+          min-height: 2lh;
+        }
+      }
+
+      // what the project is comes first; how it is built steps back a tone
+      p + p {
+        color: var(--text-secondary);
+      }
+
+      // the Visit button (Link variant="button"): a step smaller, uppercase
+      :global(.link--button) {
+        font-size: 2.2rem;
+        // uppercase button label keeps the wider label tracking
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+
+        @include bp.tablet-wide-up {
+          font-size: 2.4rem;
+        }
+
+        @include bp.laptop-up {
+          font-size: 2.8rem;
+        }
+      }
+
+      :global(.link__icon) {
+        background-color: transparent;
+      }
+    }
+  }
+
+</style>

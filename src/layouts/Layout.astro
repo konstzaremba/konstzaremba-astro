@@ -1,0 +1,125 @@
+---
+// The page shell: head, the tall lantern with its signs (tablet and up) and the back-to-top
+// button. The home page fills .content__info with its sections, the 404 page with one.
+import { Font } from 'astro:assets';
+import Scene from '@/components/Scene.astro';
+import { artwork } from '@/components/scene';
+import { profiles } from '@/data/links';
+import '@/styles/main.scss';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import type { Sign } from '@/components/Scene.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  // the 404 page: no canonical URL, kept out of search
+  noindex?: boolean;
+  // false: no lantern column, the content takes the full width (listings such as /work/)
+  art?: boolean;
+  // the boards on the lantern pole; unset: the main navigation (see Scene)
+  signs?: Sign[];
+  signsLabel?: string;
+  hideFooterContacts?: boolean;
+}
+
+const {
+  title = 'Konstantin Zaremba — Front-end developer',
+  description = 'Front-end developer with 8+ years of experience building fast, Core Web Vitals–focused web applications with SvelteKit, Astro, TypeScript, and headless WordPress. Open to remote work.',
+  noindex = false,
+  art = true,
+  signs,
+  signsLabel,
+  hideFooterContacts = false
+} = Astro.props;
+const shareDescription =
+  'Front-end developer with 8+ years of experience: SvelteKit, Astro, TypeScript, and headless WordPress. Open to remote work.';
+
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const ogImage = new URL('/og-image.png', Astro.site).href;
+const home = new URL('/', Astro.site).href;
+
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  name: 'Konstantin Zaremba',
+  jobTitle: 'Front-end developer',
+  url: home,
+  image: ogImage,
+  description: 'Front-end developer with 8+ years of experience: SvelteKit, Astro, TypeScript, and headless WordPress.',
+  knowsAbout: ['SvelteKit', 'Astro', 'TypeScript', 'Headless WordPress', 'WPGraphQL', 'Laravel', 'Payload CMS', 'Web performance'],
+  sameAs: [profiles.github.href, profiles.linkedin.href],
+};
+
+// the artwork visible for each theme and screen: the same media as the CSS that shows it
+const lantern = '(min-width: 1024px)';
+const lamp = '(max-width: 1023.98px)';
+const light = '(prefers-color-scheme: light)';
+const dark = '(prefers-color-scheme: dark)';
+const preloads = [
+  { href: artwork.lantern.light.src, media: `${light} and ${lantern}` },
+  { href: artwork.lantern.dark.src, media: `${dark} and ${lantern}` },
+  { href: artwork.lamp.light.src, media: `${light} and ${lamp}` },
+  { href: artwork.lamp.dark.src, media: `${dark} and ${lamp}` },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#82a3b9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#2a2f5a" media="(prefers-color-scheme: dark)" />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Konstantin Zaremba" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={shareDescription} />
+    {!noindex && <meta property="og:url" content={canonical} />}
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Konstantin Zaremba, front-end developer, open to remote: a lit pixel-art street lantern under a crescent moon" />
+    <meta property="og:locale" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={shareDescription} />
+    <meta name="twitter:image" content={ogImage} />
+
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <Font cssVariable="--font-vt323" preload />
+    <Font cssVariable="--font-press-start" preload />
+    {art && preloads.map(({ href, media }) => <link rel="preload" href={href} as="image" type="image/webp" media={media} />)}
+
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(person)} />
+  </head>
+  <body>
+    {!art && <Header />}
+    <main class="main">
+      <div class:list={['content', { 'content--wide': !art }]}>
+        <!-- text first in the DOM, so Tab and screen readers meet the page before the lantern's signs;
+             .content__info is placed in grid column 1 and the lantern itself is fixed, so nothing moves -->
+        <div class="content__info">
+          <slot />
+        </div>
+
+        {art && (
+          <div class="content__image-wrapper">
+            <Scene variant="lantern" signs={signs} label={signsLabel} />
+          </div>
+        )}
+      </div>
+    </main>
+
+    <Footer hideContacts={hideFooterContacts} />
+
+    <a href="#top" class="back-to-top" aria-label="Back to top"></a>
+  </body>
+</html>

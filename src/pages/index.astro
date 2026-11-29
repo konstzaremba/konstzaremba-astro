@@ -1,0 +1,40 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+import { profiles } from '@/data/links';
+import Hero from '@/components/Hero.astro';
+import Contact from '@/components/Contact.astro';
+import ProjectsPreview from '@/components/ProjectsPreview.astro';
+
+const demos = (await getCollection('demos')).sort((a, b) => a.data.order - b.data.order);
+const heroProfiles = [profiles.linkedin, profiles.github];
+---
+
+<Layout hideFooterContacts>
+  <div class="content-block" id="about">
+    <Hero data={{
+      eyebrow: 'Front-end developer',
+      title: 'Konstantin Zaremba',
+      description: '8+ years building fast, Core Web Vitals–focused web applications with SvelteKit, Astro, TypeScript, and headless WordPress.',
+      notes: ['Open to remote work'],
+      contacts: heroProfiles
+    }} />
+  </div>
+
+  <div class="content-block" id="work">
+    <ProjectsPreview 
+      eyebrow='Client & personal'
+      title='Selected work'
+      projects={demos}
+      link={{href: '/work/', label: 'View case studies >'}}
+    />    
+  </div>
+
+  <div class="content-block" id="contacts">
+    <Contact data={{
+      eyebrow: "Let's talk",
+      title: "Get in touch",
+      links: profiles
+    }} />
+  </div>
+</Layout>

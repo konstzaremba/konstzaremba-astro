@@ -1,0 +1,22 @@
+---
+import Layout from '@/layouts/Layout.astro';
+import PageHead from '@/components/PageHead.astro';
+import { getCollection } from 'astro:content';
+import ProjectsList from '@/components/ProjectsList.astro';
+
+const projects = (await getCollection('demos')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Layout
+  title="Selected work — Konstantin Zaremba"
+  description="Selected work by Konstantin Zaremba, front-end developer: the Airborne Group and Ecowindows websites, built at Roud Studio in 2025, the Roud Studio site and Gridshift, an F1 lineup chart."
+  art={false}
+>
+  <PageHead>
+    <h3 class="eyebrow">Case studies</h3>
+    <h1 class="title">Selected work</h1>
+    <div class="info-divider info-divider--large"></div>
+  </PageHead>
+
+  <ProjectsList {projects} />
+</Layout>

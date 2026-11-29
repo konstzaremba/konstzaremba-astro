@@ -1,0 +1,398 @@
+---
+import { artwork } from './scene';
+import { getNav } from '@/data/common/nav';
+import type { LinkItem } from '@/types';
+
+// A board on the pole. Unset look: the second board is teal and, on the lantern, points left
+// (like a real signpost); the others are cream and point right.
+export interface Sign extends LinkItem {
+  teal?: boolean;
+  // the lantern only: the lamp has no pole to mirror around
+  left?: boolean;
+}
+
+interface Props {
+  variant: keyof typeof artwork;
+  // unset: the main navigation (about, work, contact); a page may nail its own boards instead
+  signs?: Sign[];
+  // accessible name of the signs' <nav>
+  label?: string;
+}
+
+const { variant, signs = getNav(Astro.url.pathname), label = 'Page sections' } = Astro.props;
+const { light, dark } = artwork[variant];
+---
+
+<div class:list={['scene', `scene--${variant}`]}>
+  <picture class="scene__bg">
+    <source srcset={dark.src} type="image/webp" media="(prefers-color-scheme: dark)" />
+    <img src={light.src} {...light.attributes} alt="" />
+  </picture>
+  <nav class="scene__signs" aria-label={label}>
+    {signs.map(({ href, label, teal, left }, i) => (
+      <a
+        href={href}
+        class:list={['scene__sign', { 'scene__sign--teal': teal ?? i === 1, 'scene__sign--left': left ?? i === 1 }]}
+      >
+        <span>{label}</span>
+      </a>
+    ))}
+  </nav>
+</div>
+
+<style lang="scss">
+  @use 'sass:list';
+  @use 'sass:math';
+
+  // Points of a right-pointing arrow for clip-path: flat on the left, stair-step tip on the right.
+  // $k steps; a step is --st wide and (50% / $k) high, so the tip is (about) 45 degrees.
+  @function arrow($k) {
+    $x: (); // x of step i: the tip is $k steps wide
+    @for $i from 0 through $k {
+      $x: list.append($x, calc(100% - #{$k - $i} * var(--st)));
+    }
+
+    $top: '0 0';
+    $bottom: '0 100%';
+    @for $i from 0 through $k - 1 {
+      $y: math.div($i * 50%, $k);
+      $top: '#{$top}, #{list.nth($x, $i + 1)} #{$y}, #{list.nth($x, $i + 2)} #{$y}';
+      $yb: 100% - $y;
+      $bottom: '#{list.nth($x, $i + 2)} #{$yb}, #{list.nth($x, $i + 1)} #{$yb}, #{$bottom}';
+    }
+
+    @return '#{$top}, #{list.nth($x, $k + 1)} 50%, #{$bottom}';
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Shared by both variants: the artwork and the signs nailed to its pole
+  // ---------------------------------------------------------------------------------------------
+
+  // <picture> with the light artwork and a dark <source>; the <img> fills the box like a contained background
+  .scene__bg {
+    display: block;
+
+    img {
+      height: 100%;
+      object-fit: contain;
+      width: 100%;
+    }
+  }
+
+  // Direction signs nailed to the pole. Everything is derived from --img-w (the lantern width),
+  // not from fixed pixels. The pole center is the pivot of the boards.
+  .scene__signs {
+    // scale of the signs relative to the lantern: bigger on desktop, where the lantern is large
+    --k: 1;
+    // shrinks the whole sign, minimums included (font, art pixel, tap height)
+    --s: 1;
+    // size of the boards: font, tap height and (in em) the paddings, a sixth smaller than the
+    // lantern's own scale would give
+    --fs: 0.85;
+    --pole-w: calc(var(--img-w) * 0.025);
+    // one "art pixel" of the lantern, at least 2px (before --s); sizes the gaps, rivet and cast shadow
+    --px-base: max(2px, round(down, calc(var(--img-w) / 400 * var(--k)), 1px));
+    --px: calc(var(--px-base) * var(--s));
+    // the pixel of the board itself (outline, plank edge, arrow steps): half an art pixel, whole
+    // CSS pixels, at least 1px (before --s), so the stair-step edge is no coarser than the letters
+    // (a 'Press Start 2P' pixel is font-size / 8: 2px at 16px, 3px at 24px)
+    --spx: calc(max(1px, round(down, calc(var(--px-base) / 2), 1px)) * var(--s));
+    // step of the arrow tip: twice the steps of half the size, so the tip keeps its size
+    --st: calc(var(--spx) * 2);
+
+    // the links' targets form a scroll-spy group: the sign of the section in view is :target-current
+    scroll-target-group: auto;
+    display: grid;
+    gap: calc(var(--px) * 4);
+    // font-size: a step of the 8px grid of 'Press Start 2P' scaled by --fs and snapped to 2px:
+    // 16 -> 14, 24 -> 20, 32 -> 28. 20 and 28 keep a whole device pixel per font pixel on 2x screens
+    font: 400 calc(round(nearest, max(16px, round(down, calc(var(--img-w) * 0.0125 * var(--k)), 8px)) * var(--fs), 2px) * var(--s)) / 1.2 var(--font-press-start);
+  }
+
+  .scene__sign {
+    --base: var(--sign-cream);
+    --ink: var(--sign-cream-text);
+    --board: var(--base);
+    // the board's one-pixel outline; the lit board swaps it for the lamp's light
+    --edge: var(--sign-edge);
+
+    align-items: center;
+    color: var(--ink);
+    display: flex;
+    // tap height: 44px * --fs (about 37px), about 25px with --s: 2/3 (still above the 24px of WCAG 2.5.8)
+    min-height: calc(44px * var(--fs) * var(--s));
+    // pixel outline: silhouette dilated by one board pixel in 4 directions, then a cast shadow
+    // (filter, not border: the board is clipped to an arrow shape, which would cut a border)
+    filter:
+      drop-shadow(var(--spx) 0 0 var(--edge))
+      drop-shadow(calc(var(--spx) * -1) 0 0 var(--edge))
+      drop-shadow(0 var(--spx) 0 var(--edge))
+      drop-shadow(0 calc(var(--spx) * -1) 0 var(--edge))
+      drop-shadow(0 calc(var(--px) * 2) 0 rgb(0 0 0 / 0.3));
+    // room for the rivet (on the pole axis) on the flat end and for the arrow tip on the other
+    padding: 0.5em calc(var(--st) * 8 + 0.4em) 0.4em calc(var(--pole-w) / 2 + var(--px) + 0.5em);
+    position: relative;
+    text-decoration: none;
+    text-transform: uppercase;
+    white-space: nowrap;
+    width: max-content;
+
+    // the board: an arrow with a one-pixel darker lower edge (plank thickness)
+    &::before {
+      background: linear-gradient(to bottom, var(--board) calc(100% - var(--spx)), color-mix(in srgb, var(--board) 70%, black) 0);
+      clip-path: polygon(#{arrow(8)});
+      content: '';
+      inset: 0;
+      position: absolute;
+      z-index: -1;
+    }
+
+    // rivet on the pole
+    &::after {
+      background-color: color-mix(in srgb, var(--board) 55%, black);
+      content: '';
+      height: calc(var(--px) * 2);
+      left: calc(var(--pole-w) / 2 - var(--px));
+      position: absolute;
+      top: calc(50% - var(--px));
+      width: calc(var(--px) * 2);
+    }
+
+    &:hover {
+      --board: color-mix(in srgb, var(--base) 80%, white);
+    }
+
+    // the section in view: the board is lit and its label underlined one art pixel thick.
+    // CSS scroll spy (scroll-target-group on __signs); browsers without it show no mark, as v0.1.9.
+    // Its own rule: an unknown pseudo-class would drop a whole selector list.
+    @supports selector(:target-current) {
+      &:target-current {
+        --board: color-mix(in srgb, var(--base) 80%, white);
+
+        // hover also lightens the board, so "you are here" needs its own marks, and none of them may
+        // touch the text (a warm fill dropped the teal board's label below 4.5:1): the outline and the
+        // rivet catch the lamp's light (ember by day, amber by night), the rivet with a one-art-pixel
+        // halo like the status dot in the hero
+        --edge: var(--accent);
+
+        &::after {
+          background-color: var(--accent);
+          box-shadow: 0 0 0 var(--px) color-mix(in srgb, var(--accent) 40%, transparent);
+        }
+
+        // span {
+        //   text-decoration: underline var(--px);
+        //   // one art pixel under the letters, inside the board: lower, it merges with the dark plank edge
+        //   text-underline-offset: var(--px);
+        // }
+      }
+    }
+
+    &:focus-visible {
+      outline: var(--px) solid var(--text-primary);
+      outline-offset: calc(var(--px) * 2);
+    }
+
+    &--teal {
+      --base: var(--sign-teal);
+      --ink: var(--sign-teal-text);
+    }
+  }
+
+  .scene {
+    position: relative;
+    
+    // the glow of the lamp, two flickering halos
+    @media (prefers-color-scheme: dark) {
+      &::before,
+      &::after {
+        background-color: var(--accent);
+        border-radius: 50%;
+        content: '';
+        // the lantern is 9/16 and the lamp sits at ~22% of its height, 50% across
+        --glow: calc(min(100cqw, 100cqh * 0.5586) * 1.32);
+
+        height: var(--glow);
+        left: 50%;
+        mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+        opacity: 0.02;
+        position: absolute;
+        // top: 21.8%;
+        translate: -50% -50%;
+        width: var(--glow);
+        -webkit-mask-image: radial-gradient(closest-side, #000 50%, transparent 100%);
+        pointer-events: none;
+      }
+
+      &::after {
+        --glow: calc(min(100cqw, 100cqh * 0.5586) * 0.99);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &::before {
+          animation: lantern-flicker 3.7s linear infinite;
+        }
+
+        &::after {
+          animation: lantern-flicker 2.5s linear infinite -1.4s;
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Lantern: the tall artwork pinned beside the text (tablet and up). It sits in
+  // .content__image-wrapper of the Layout, which hides it on phones and short windows.
+  // ---------------------------------------------------------------------------------------------
+
+  .scene--lantern {
+    aspect-ratio: 9/16;
+    // the cq units of __signs are measured against this box
+    container-type: size;    
+    // half of the block's content box (100dvh minus its 3rem + 3rem padding); a definite value,
+    // because the block only has min-height and a % height would resolve to 0
+    height: min(calc((100dvh - 6rem) / 2), 60rem);
+
+    @include bp.tablet-wide-up {
+      aspect-ratio: 9/16;
+      // --lantern-h comes from .content (the grid column of the lantern)
+      height: var(--lantern-h);
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translateY(-50%);
+      width: min(50%, 60rem);
+    }
+
+    @include bp.desktop-up {
+      left: 52%;
+    }
+
+    // the glow of the lamp, two flickering halos
+    @media (prefers-color-scheme: dark) {
+      &::before,
+      &::after {        
+        top: 21.8%;       
+      }
+
+      &::after {
+        --glow: calc(min(100cqw, 100cqh * 0.5586) * 0.99);
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        &::before {
+          animation: lantern-flicker 3.7s linear infinite;
+        }
+
+        &::after {
+          animation: lantern-flicker 2.5s linear infinite -1.4s;
+        }
+      }
+    }
+
+    // the lantern is contain-fitted and centered in the box
+    .scene__bg {
+      inset: 0;
+      position: absolute;
+    }
+
+    .scene__signs {
+      // box-relative size of the lantern (3.16 = (16/9)^2)
+      --img-w: max(100cqw, calc(100cqh * 16 / 9));
+
+      left: 46%;
+      position: absolute;
+      top: 35%;
+
+      // a third smaller: 16px font -> 10.67px, i.e. exactly 32 device pixels on a 3x phone screen
+      @include bp.mobile {
+        --s: calc(2 / 3);
+        left: 48%;
+      }
+
+      @include bp.tablet-wide-up {
+        --k: 1.5;
+
+        left: calc(50% - var(--pole-w) / 2);
+      }
+    }
+
+    // a left board is mirrored around the pole (by default the second one, like on a real signpost)
+    .scene__sign--left {
+      // right edge on the right edge of the pole
+      translate: calc(-100% + var(--pole-w));
+      padding: 0.5em calc(var(--pole-w) / 2 + var(--px) + 0.5em) 0.4em calc(var(--st) * 8 + 0.4em);
+
+      &::before {
+        scale: -1 1;
+      }
+
+      &::after {
+        left: auto;
+        right: calc(var(--pole-w) / 2 - var(--px));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // Lamp: phones and short windows have no room for the tall lantern, so the hero gets a small
+  // hand lamp in the same pixel style (src/assets/images/lamp-*.png, 22x33 art pixels, drawn by
+  // scripts/draw-lamp.py in personal-site-html) with the three signs stacked beside it.
+  // Shown exactly where the Layout hides the lantern.
+  // ---------------------------------------------------------------------------------------------
+
+  .scene--lamp {
+    align-items: center;
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    margin-bottom: 2.4rem;
+    position: relative;
+
+    @include bp.tablet-wide-up {
+      display: none;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      &::before,
+      &::after {        
+        top: 45%;
+        left: 16%;
+      }
+    }
+
+    .scene__bg {
+      flex: none;
+      // 5 screen pixels per art pixel, crisp; px, not rem, so a larger default font cannot make the scale fractional
+      height: 165px;
+      image-rendering: pixelated;
+      position: relative;
+      width: 110px;
+    }
+
+    .scene__signs {
+      // the signs are sized as if on a lantern 668px wide: 2px art pixel, 16px font, 44px tap height
+      --img-w: 668px;
+
+      justify-items: start;
+      position: relative;
+    }
+
+    // no pole to mirror around: all three boards point the same way, away from the lamp
+  }
+
+  // Irregular dips and spikes around the resting opacity (0.02) of the lantern glow
+  @keyframes lantern-flicker {
+    0%, 100% { opacity: 0.02; }
+    8%       { opacity: 0.035; }
+    12%      { opacity: 0.012; }
+    20%      { opacity: 0.03; }
+    34%      { opacity: 0.02; }
+    50%      { opacity: 0.04; }
+    53%      { opacity: 0.01; }
+    58%      { opacity: 0.03; }
+    75%      { opacity: 0.02; }
+    88%      { opacity: 0.028; }
+    92%      { opacity: 0.008; }
+  }
+</style>

@@ -1,0 +1,140 @@
+---
+  import Scene from '@/components/Scene.astro';
+  import Link from './Link.astro';
+  import { email } from '@/data/links';
+  import type { LinkItem } from '@/types';
+
+  interface Props {
+    data: {
+      eyebrow?: string;
+      title?: string;
+      description?: string;
+      notes?: string[];
+      contacts?: LinkItem[];
+    }
+  }
+
+  const { data } = Astro.props;
+---
+
+<section class="hero">
+  <Scene variant="lamp" />
+  {data?.eyebrow && <p class="hero__eyebrow eyebrow">{data.eyebrow}</p>}
+  {data?.title && <h1 class="hero__title title">{data.title}</h1>}
+  <div class="info-divider"></div>
+  {data?.description && <p class="content__text">{data.description}</p>}
+  {data?.notes?.map(note => (
+    <p class="hero__status">{note}</p>
+  ))}
+  <ul class="hero__contact" aria-label="Contact">
+    {data?.contacts?.map((contact) => (
+      <li><Link {...contact} variant="inline" /></li>
+    ))}
+    <li><Link href={`mailto:${email}`} label="Email" variant="inline" obfuscate /></li>
+  </ul>  
+</section>  
+
+<style lang="scss">
+  .hero {    
+    &__status {
+      align-items: center;
+      color: var(--text-secondary);
+      display: flex;
+      font: 400 2rem / 1 var(--font-vt323);
+      gap: 1.2rem;
+      justify-content: center;
+      letter-spacing: 0.08em;
+      margin-top: 1.2rem;
+      text-transform: uppercase;
+
+      // pixel indicator with a soft ring
+      &::before {
+        --dot: var(--status);
+
+        background: var(--dot);
+        box-shadow: 0 0 0 0.3rem color-mix(in srgb, var(--dot) 25%, transparent);
+        content: '';
+        height: 0.8rem;
+        width: 0.8rem;
+      }
+
+      @include bp.tablet-wide-up {
+        justify-content: flex-start;
+        margin-top: 2.4rem;
+      }
+
+      // follows the positioning sentence (body: 2rem, 2.3rem from laptop, 2.5rem from desktop),
+      // never above it: equal on smaller screens, a step below from the laptop up
+      @include bp.laptop-up {
+        font-size: 2.2rem;
+      }
+
+      @include bp.desktop-up {
+        font-size: 2.4rem;
+      }
+    }
+
+    &__contact {
+      display: flex;
+      flex-wrap: wrap;
+      font: 400 2rem / 1 var(--font-vt323);
+      gap: 0 1.2rem;
+      justify-content: center;
+      letter-spacing: 0.08em;
+      list-style: none;
+      margin-top: 0.8rem;
+      padding: 0;
+      text-transform: uppercase;
+
+      li {
+        align-items: center;
+        display: flex;
+        gap: 1.2rem;
+      }
+
+      // separator is decoration: empty alt text keeps it out of the accessible name
+      li + li::before {
+        color: var(--text-secondary);
+        content: '/' / '';
+        opacity: 0.6;
+      }
+
+      :global(a) {
+        color: var(--text-primary);
+        // tap height above the 24px of WCAG 2.5.8
+        padding: 0.6rem 0;
+        text-decoration: underline 2px color-mix(in srgb, var(--accent) 55%, transparent);
+        text-underline-offset: 0.5rem;
+
+        &:hover {
+          text-decoration-color: var(--accent);
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--text-primary);
+          outline-offset: 4px;
+        }
+      }
+
+      @include bp.tablet-wide-up {
+        gap: 0 1.6rem;
+        justify-content: flex-start;
+        margin-top: 1.6rem;
+
+        li {
+          gap: 1.6rem;
+        }
+      }
+
+      // follows the positioning sentence (body: 2rem, 2.3rem from laptop, 2.5rem from desktop),
+      // never above it: equal on smaller screens, a step below from the laptop up
+      @include bp.laptop-up {
+        font-size: 2.2rem;
+      }
+
+      @include bp.desktop-up {
+        font-size: 2.4rem;
+      }
+    }
+  }
+</style>
