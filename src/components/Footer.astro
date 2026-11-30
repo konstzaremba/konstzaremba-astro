@@ -1,6 +1,6 @@
 ---
 import Link from '@/components/Link.astro';
-import { email, profiles } from '@/data/links';
+import { cv, email, profiles } from '@/data/links';
 
 interface Props {
   hideContacts: boolean;
@@ -22,6 +22,8 @@ const year = new Date().getFullYear();
           <li><Link {...profiles.github} icon="github" /></li>
           <li><Link {...profiles.upwork} icon="upwork" /></li>
           <li><Link href={`mailto:${email}`} label={email} ariaLabel={`Email ${email}`} icon="email" obfuscate /></li>
+          <!-- explicit name: the label is hidden below laptop, and /cv gets no new-tab aria-label -->
+          <li><Link {...cv} ariaLabel={cv.label} icon="download" download /></li>
         </ul>
       <div class="info-divider"></div>
       </div>
@@ -138,8 +140,9 @@ const year = new Date().getFullYear();
         }
       }
 
+      // icons only below laptop: five labelled links do not fit one row at 1024px
       :global(.link span:last-child) {
-        @include bp.tablet-down {
+        @include bp.tablet-wide-down {
           display: none;
         }
       }

@@ -1,16 +1,18 @@
 ---
 import type { LinkItem } from '@/types';
 
-type Icon = 'email' | 'github' | 'linkedin' | 'upwork' | 'arrow';
+type Icon = 'email' | 'github' | 'linkedin' | 'upwork' | 'arrow' | 'download';
 
 interface Props extends LinkItem {
   icon?: Icon;
   variant?: 'text' | 'button' | 'inline';
   ariaLabel?: string;
   obfuscate?: boolean;
+  // save the file instead of opening it (same-origin links only)
+  download?: boolean;
 }
 
-const { href, label, icon, variant = 'text', ariaLabel, obfuscate = false } = Astro.props;
+const { href, label, icon, variant = 'text', ariaLabel, obfuscate = false, download = false } = Astro.props;
 
 const newTab = Astro.props.newTab ?? /^https?:\/\//.test(href);
 const hint = newTab ? ' (opens in a new tab)' : href.startsWith('mailto:') ? ' (opens your mail app)' : '';
@@ -44,6 +46,7 @@ const html = obfuscate
       aria-label={name}
       target={newTab ? '_blank' : undefined}
       rel={newTab ? 'noopener noreferrer' : undefined}
+      download={download || undefined}
     >
       {variant === 'inline' ? (
         label
@@ -122,6 +125,10 @@ const html = obfuscate
 
       &--arrow {
         background-image: url('../assets/images/icons/arrow.png');
+      }
+
+      &--download {
+        background-image: url('../assets/images/icons/download.png');
       }
     }
 

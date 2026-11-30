@@ -1,6 +1,6 @@
 ---
 import Link from './Link.astro';
-import { email } from '@/data/links';
+import { cv, email } from '@/data/links';
 import type { LinkItem } from '@/types';
 
 interface Props {
@@ -26,6 +26,7 @@ const { linkedin, github, upwork } = data.links;
     <Link {...github} icon="github" />
     <Link {...upwork} icon="upwork" />
     <Link href={`mailto:${email}`} label={email} ariaLabel={`Email ${email}`} icon="email" obfuscate />
+    <Link {...cv} icon="download" download />
   </div>
 </section>
 
